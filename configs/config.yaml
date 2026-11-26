@@ -1,0 +1,22 @@
+project:
+  name: "credit-card-fraud-mlops"
+  seed: 42
+  promotion_margin: 0.01
+  registered_model_name: "fraud-detector"
+  production_alias: "production"
+
+active_dataset: "sparkov"
+
+datasets:
+  sparkov:
+    train_raw: "data/raw/fraudTrain.csv"
+    test_raw: "data/raw/fraudTest.csv"
+    batches_dir: "data/batches"
+    timestamp_col: "trans_date_trans_time"
+    target_col: "is_fraud"
+    amount_col: "amt"
+  ulb:
+    raw_file: "data/raw/creditcard.csv"
+    timestamp_col: "Time"
+    target_col: "Class"
+    amount_col: "Amount"

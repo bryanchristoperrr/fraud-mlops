@@ -1,0 +1,5 @@
+outs:
+- md5: 1f9e60298537a9f8bb9176fb6337918a
+  size: 13847299
+  hash: md5
+  path: sparkov_2019-01.csv
