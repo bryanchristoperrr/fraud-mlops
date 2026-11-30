@@ -5,3 +5,7 @@ __pycache__/
 data/raw/
 data/processed/
 data/batches/*.csv
+artifacts/
+reports/
+mlruns/
+mlruns.db

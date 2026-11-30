@@ -1,0 +1,107 @@
+# Aturan validasi batch Sparkov (dibaca oleh src/data/validate.py)
+#
+# kind        : numeric | integer | string  (diperiksa dari tipe kolom hasil pd.read_csv)
+# min / max   : rentang nilai yang diizinkan (inklusif)
+# allowed     : daftar nilai yang diizinkan
+# datetime_format : format tanggal yang wajib dipenuhi
+# max_null_frac   : batas toleransi proporsi NaN (0.0 = tidak boleh ada NaN sama sekali)
+#
+# Kolom yang tidak tercantum di sini (first, last, street, city, state, zip, job, ...)
+# boleh ada tetapi tidak divalidasi.
+
+dataset: sparkov
+min_rows: 1                # batch tidak boleh kosong
+default_max_null_frac: 0.0
+
+columns:
+  trans_date_trans_time:
+    kind: string
+    datetime_format: "%Y-%m-%d %H:%M:%S"
+    max_null_frac: 0.0
+
+  cc_num:
+    kind: integer
+    min: 0
+    max_null_frac: 0.0
+
+  merchant:
+    kind: string
+    max_null_frac: 0.0
+
+  category:
+    kind: string
+    max_null_frac: 0.0
+    allowed:
+      - entertainment
+      - food_dining
+      - gas_transport
+      - grocery_net
+      - grocery_pos
+      - health_fitness
+      - home
+      - kids_pets
+      - misc_net
+      - misc_pos
+      - personal_care
+      - shopping_net
+      - shopping_pos
+      - travel
+
+  amt:
+    kind: numeric
+    min: 0.0               # nominal tidak boleh negatif
+    max: 1000000.0
+    max_null_frac: 0.0
+
+  gender:
+    kind: string
+    allowed: ["M", "F"]
+    max_null_frac: 0.01
+
+  lat:
+    kind: numeric
+    min: -90.0
+    max: 90.0
+    max_null_frac: 0.0
+
+  long:
+    kind: numeric
+    min: -180.0
+    max: 180.0
+    max_null_frac: 0.0
+
+  city_pop:
+    kind: integer
+    min: 0
+    max_null_frac: 0.01
+
+  dob:
+    kind: string
+    datetime_format: "%Y-%m-%d"
+    max_null_frac: 0.01
+
+  trans_num:
+    kind: string
+    max_null_frac: 0.0
+
+  unix_time:
+    kind: integer
+    min: 0
+    max_null_frac: 0.0
+
+  merch_lat:
+    kind: numeric
+    min: -90.0
+    max: 90.0
+    max_null_frac: 0.0
+
+  merch_long:
+    kind: numeric
+    min: -180.0
+    max: 180.0
+    max_null_frac: 0.0
+
+  is_fraud:
+    kind: integer
+    allowed: [0, 1]        # label hanya 0 atau 1
+    max_null_frac: 0.0

@@ -20,3 +20,52 @@ datasets:
     timestamp_col: "Time"
     target_col: "Class"
     amount_col: "Amount"
+# ---------------------------------------------------------------------------
+# Fase 2 & 3
+# ---------------------------------------------------------------------------
+mlflow:
+  # Bisa ditimpa env MLFLOW_TRACKING_URI. Kredensial lewat env
+  # MLFLOW_TRACKING_USERNAME (username DagsHub) & MLFLOW_TRACKING_PASSWORD (token DagsHub).
+  tracking_uri: "https://dagshub.com/bryanchristoperrr/fraud-mlops.mlflow"
+  experiment_name: "fraud-detection-sparkov"
+
+validation:
+  schema_path: "configs/schema_sparkov.yaml"
+  batch_glob: "sparkov_*.csv"
+  report_path: "reports/validation_report.json"
+
+preprocess:
+  processed_dir: "data/processed"
+  artifacts_dir: "artifacts"
+  split:
+    method: "month"        # month (Sparkov) | fraction (ULB / data tanpa bulan)
+    val_months: 1          # bulan ke-(n-1) -> validasi (cari threshold)
+    test_months: 1         # bulan terakhir -> test (champion vs challenger)
+    val_frac: 0.15         # dipakai jika method = fraction
+    test_frac: 0.15
+
+training:
+  models: ["xgboost", "logreg"]
+  treatments: ["baseline", "class_weight", "smote"]
+  smote:
+    sampling_strategy: 0.1   # minoritas = 10% mayoritas setelah SMOTE (1.0 = seimbang penuh)
+    k_neighbors: 5
+  xgboost:
+    n_estimators: 300
+    max_depth: 6
+    learning_rate: 0.1
+    subsample: 0.8
+    colsample_bytree: 0.8
+    tree_method: "hist"
+  logreg:
+    max_iter: 2000
+    C: 1.0
+  summary_path: "artifacts/last_training.json"
+
+promotion:
+  # reevaluate   : champion dievaluasi ulang pada test set yang SAMA dengan challenger (adil)
+  # stored_metric: pakai metrik AUPRC yang tercatat di run champion
+  compare_mode: "reevaluate"
+  metric: "auprc"
+  register_rejected: true    # challenger yang kalah tetap didaftarkan sebagai versi (audit)
+  report_path: "reports/promotion.json"
