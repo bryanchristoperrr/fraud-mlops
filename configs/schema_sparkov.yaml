@@ -32,20 +32,20 @@ columns:
     kind: string
     max_null_frac: 0.0
     allowed:
-      - entertainment
-      - food_dining
-      - gas_transport
-      - grocery_net
-      - grocery_pos
-      - health_fitness
-      - home
-      - kids_pets
-      - misc_net
-      - misc_pos
-      - personal_care
-      - shopping_net
-      - shopping_pos
-      - travel
+        - entertainment
+        - food_dining
+        - gas_transport
+        - grocery_net
+        - grocery_pos
+        - health_fitness
+        - home
+        - kids_pets
+        - misc_net
+        - misc_pos
+        - personal_care
+        - shopping_net
+        - shopping_pos
+        - travel
 
   amt:
     kind: numeric

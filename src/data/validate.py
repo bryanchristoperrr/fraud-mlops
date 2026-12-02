@@ -19,6 +19,8 @@ import sys
 from datetime import datetime, timezone
 
 import pandas as pd
+from pandera.errors import SchemaError, SchemaErrors
+
 import yaml
 
 try:  # Pandera >= 0.24 merekomendasikan namespace pandera.pandas
@@ -198,10 +200,10 @@ def validate_file(path: str, schema: "pa.DataFrameSchema") -> dict:
     result["n_rows"] = int(len(df))
     try:
         schema.validate(df, lazy=True)
-    except pa.errors.SchemaErrors as err:
+    except SchemaErrors as err:
         result["status"] = "failed"
         result["errors"] = _summarize_failures(err.failure_cases)
-    except pa.errors.SchemaError as err:  # pragma: no cover - jika lazy dimatikan
+    except SchemaError as err:  # pragma: no cover - jika lazy dimatikan
         result["status"] = "failed"
         result["errors"] = [{"column": "-", "check": "schema", "n_failures": 1,
                              "examples": [str(err)]}]
