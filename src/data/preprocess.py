@@ -21,6 +21,7 @@ import glob
 import json
 import os
 import sys
+from typing import Any
 
 import joblib
 import numpy as np
@@ -191,7 +192,7 @@ def temporal_split(df: pd.DataFrame, ts_col: str, split_cfg: dict, dataset: str)
 
 
 def make_preprocessor(numeric: list[str], categorical: list[str]) -> ColumnTransformer:
-    transformers = [("num", RobustScaler(), numeric)]
+    transformers: list[tuple[str, Any, list[str]]] = [("num", RobustScaler(), numeric)]
     if categorical:
         transformers.append(
             ("cat", OneHotEncoder(handle_unknown="ignore", sparse_output=False), categorical)

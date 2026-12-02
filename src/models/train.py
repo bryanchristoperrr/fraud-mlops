@@ -2,9 +2,9 @@
 
 Menjalankan 6 kombinasi: {XGBoost, Logistic Regression} x {baseline, class_weight, SMOTE}.
 Setiap kombinasi dicatat sebagai nested run di MLflow (DagsHub) dengan:
-  - threshold optimal (F1 maksimum pada kurva Precision-Recall data validasi)
-  - AUPRC, ROC-AUC, F1, Precision, Recall (validasi & test), waktu latih, seed=42
-  - model siap-saji: sklearn Pipeline [preprocessor (RobustScaler+OHE) -> model]
+- threshold optimal (F1 maksimum pada kurva Precision-Recall data validasi)
+- AUPRC, ROC-AUC, F1, Precision, Recall (validasi & test), waktu latih, seed=42
+- model siap-saji: sklearn Pipeline [preprocessor (RobustScaler+OHE) -> model]
     sehingga serving cukup mengirim fitur hasil build_features().
 
 Ringkasan kandidat ditulis ke artifacts/last_training.json untuk dibaca promote.py.
@@ -84,9 +84,12 @@ def build_estimator(model_name: str, treatment: str, y_train: pd.Series, cfg: di
         from xgboost import XGBClassifier
 
         params = dict(tcfg.get("xgboost", {}))
-        clf = XGBClassifier(**params, random_state=seed, n_jobs=-1, eval_metric="aucpr")
+        params.setdefault("random_state", seed)
+        params.setdefault("n_jobs", -1)
+        params.setdefault("eval_metric", "aucpr")
         if treatment == "class_weight":
-            clf.set_params(scale_pos_weight=n_neg / max(n_pos, 1))
+            params["scale_pos_weight"] = n_neg / max(n_pos, 1)
+        clf = XGBClassifier(**params)
     elif model_name == "logreg":
         lcfg = tcfg.get("logreg", {})
         clf = LogisticRegression(
@@ -124,6 +127,8 @@ def best_f1_threshold(y_true, proba) -> float:
     precision, recall, thresholds = precision_recall_curve(y_true, proba)
     p, r = precision[:-1], recall[:-1]
     f1 = np.divide(2 * p * r, p + r, out=np.zeros_like(p), where=(p + r) > 0)
+    if len(f1) == 0 or float(np.max(f1)) == 0.0:
+        return 0.5
     return float(thresholds[int(np.argmax(f1))])
 
 
@@ -194,12 +199,13 @@ def log_serving_model(serving_model, input_example: pd.DataFrame, model_name: st
     trusted = list(TRUSTED_TYPES.get(model_name, []))
 
     def _log(extra: dict):
+        # Gunakan artifact_path="model" agar kompatibel penuh dengan MLflow server DagsHub
         try:
-            return mlflow.sklearn.log_model(name="model", **kwargs, **extra)        # MLflow 3.x
+            return mlflow.sklearn.log_model(artifact_path="model", **kwargs, **extra)
         except TypeError:
-            return mlflow.sklearn.log_model(artifact_path="model", **kwargs)          # MLflow 2.x
+            return mlflow.sklearn.log_model(artifact_path="model", **kwargs)
 
-    for _ in range(3):
+    for _ in range(10):
         try:
             return _log({"skops_trusted_types": trusted} if trusted else {})
         except MlflowException as exc:

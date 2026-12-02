@@ -22,7 +22,9 @@ import sys
 from datetime import datetime, timezone
 
 import mlflow
+from mlflow.sklearn import load_model
 import pandas as pd
+
 import yaml
 from mlflow.exceptions import MlflowException
 from mlflow.tracking import MlflowClient
@@ -44,7 +46,13 @@ def load_frame(processed_dir: str, name: str) -> pd.DataFrame:
 def get_champion(client: MlflowClient, model_name: str, alias: str):
     try:
         return client.get_model_version_by_alias(model_name, alias)
-    except MlflowException:
+    except MlflowException as exc:
+        msg = str(exc)
+        if "401" in msg or "403" in msg:
+            raise SystemExit(
+                "[MLFLOW DITOLAK] Gagal mengakses Model Registry DagsHub.\n"
+                "  - Pastikan MLFLOW_TRACKING_USERNAME & MLFLOW_TRACKING_PASSWORD sudah di-set."
+            ) from exc
         return None  # registered model / alias belum ada
 
 
@@ -52,7 +60,9 @@ def champion_score(client, champion, model_name, alias, mode, X_test, y_test, me
     """Kembalikan (skor, sumber_skor)."""
     if mode == "reevaluate":
         try:
-            model = mlflow.sklearn.load_model(f"models:/{model_name}@{alias}")
+            model = load_model(f"models:/{model_name}@{alias}")
+            if model is None:
+                raise RuntimeError("Champion model could not be loaded.")
             proba = model.predict_proba(X_test)[:, 1]
             return float(average_precision_score(y_test, proba)), "reevaluated_on_current_test"
         except Exception as exc:  # noqa: BLE001
@@ -132,10 +142,19 @@ def run(cfg: dict, dry_run: bool = False) -> dict:
         "champion": None,
     }
 
+    already_registered = False
     if champion is None:
         promote = True
         reason = f"belum ada model dengan alias '{alias}'"
         print(f"Champion   : (tidak ada) -> {reason}")
+    elif champion.run_id == challenger["run_id"]:
+        promote = False
+        already_registered = True
+        reason = f"run {challenger['run_id']} sudah aktif sebagai champion v{champion.version}"
+        report["champion"] = {"version": champion.version, "run_id": champion.run_id,
+                              "score": chal_score, "score_source": "same_run_id"}
+        report["delta"] = 0.0
+        print(f"Champion   : v{champion.version} (run yang sama dengan challenger)")
     else:
         ch_score, source = champion_score(client, champion, model_name, alias,
                                           prom.get("compare_mode", "reevaluate"),
@@ -153,7 +172,7 @@ def run(cfg: dict, dry_run: bool = False) -> dict:
     report["reason"] = reason
     print(f"Keputusan  : {report['decision']} ({reason})")
 
-    if not dry_run and (promote or prom.get("register_rejected", True)):
+    if not dry_run and not already_registered and (promote or prom.get("register_rejected", True)):
         mv = mlflow.register_model(challenger["model_uri"], model_name)
         tags = {
             "model_type": challenger["model_type"],
